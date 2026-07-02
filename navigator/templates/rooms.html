@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<div class="container">
+    <h1 class="page-title">
+        Available Rooms
+    </h1>
+
+    <div class="rooms-grid">
+        {% for room in rooms %}
+            <div class="room-card">
+                <h3>{{ room.room_name }}</h3>
+                <p>Floor: {{ room.floor.floor_name }}</p>
+            </div>
+        {% empty %}
+            <div class="room-card">
+                <h3>No rooms found</h3>
+                <p>Add rooms from the Django admin panel.</p>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<section class="navigation-shell navigation-dashboard">
+    <header class="dashboard-header">
+        <div>
+            <p class="eyebrow">Indoor Route Planner</p>
+            <h1>Professional indoor navigation</h1>
+            <p>Plan your route, view turn-by-turn steps, and get voice guidance.</p>
+        </div>
+    </header>
+
+    <div class="dashboard-grid">
+        <aside class="panel panel-left">
+            <form class="route-form" id="route-form" autocomplete="off">
+                <div class="form-group">
+                    <label for="agent-query">Ask AI Agent</label>
+                    <textarea
+                        id="agent-query"
+                        name="message"
+                        rows="3"
+                        placeholder="Example: Guide me from Room A to Room B"
+                    ></textarea>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="source">From</label>
+                        <select id="source" name="source">
+                            <option value="">Choose start room</option>
+                            {% for room in rooms %}
+                                <option value="{{ room.room_name }}" {% if room.room_name == source %}selected{% endif %}>
+                                    {{ room.room_name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="destination">To</label>
+                        <select id="destination" name="destination">
+                            <option value="">Choose destination</option>
+                            {% for room in rooms %}
+                                <option value="{{ room.room_name }}" {% if room.room_name == destination %}selected{% endif %}>
+                                    {{ room.room_name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="options-grid mt-3">
+                    <div class="option-card">
+                        <span class="option-title">Route mode</span>
+                        <div class="radio-row">
+                            <label class="radio-label">
+                                <input type="radio" name="route_mode" value="fast" checked>
+                                <span>Fastest</span>
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="route_mode" value="fewest">
+                                <span>Fewest stops</span>
+                            </label>
+                        </div>
+                        <p class="option-hint">The AI agent plans the request, then calls the routing tool.</p>
+                    </div>
+
+                    <div class="option-card">
+                        <span class="option-title">Accessibility</span>
+                        <div class="check-row">
+                            <label class="check-label">
+                                <input type="checkbox" id="voice_auto" checked>
+                                <span>Auto-read steps</span>
+                            </label>
+                        </div>
+                        <p class="option-hint">Uses your browser’s speech synthesis.</p>
+                    </div>
+                </div>
+
+                <button class="main-btn" id="route-submit" type="submit">
+                    Find Smart Route
+                </button>
+            </form>
+        </aside>
+
+        <main class="panel panel-right">
+            <section class="visual-panel" aria-label="Route visualization">
+                <div class="result-header">
+                    <div>
+                        <p class="eyebrow">Route Result</p>
+                        <h2 id="route-title">—</h2>
+                    </div>
+
+                    <div class="header-actions">
+                        <button class="voice-btn" type="button" id="voice-btn" aria-label="Mute voice guidance" aria-pressed="false">
+                            <i class="fa-solid fa-volume-high"></i>
+                        </button>
+                        <button class="copy-btn" type="button" id="copy-steps-btn" aria-label="Copy steps">
+                            <i class="fa-regular fa-copy"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="route-summary">
+                    <span>Total distance</span>
+                    <strong id="route-distance">—</strong>
+                </div>
+
+                <div class="map-card" aria-label="Map preview">
+                    <div class="map-toolbar">
+                        <span class="map-title">Floor</span>
+                        <div class="floor-tabs" id="floor-tabs"></div>
+                    </div>
+                    <div class="map-viewport">
+                        <svg id="mini-map" viewBox="0 0 500 500" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Mini map">
+                            <rect x="0" y="0" width="500" height="500" rx="16" fill="rgba(13,110,253,0.04)" stroke="rgba(13,110,253,0.18)"/>
+                        </svg>
+                    </div>
+                    <p class="map-footnote">Coordinates are used when available. Connections are rendered as straight segments.</p>
+                </div>
+
+                <p id="path-text" class="visually-hidden"></p>
+
+                <div class="route-animation" id="route-animation" aria-label="Calculated route" style="display:none;"></div>
+
+                <div class="steps-panel">
+                    <div class="steps-header">
+                        <h3 class="h5 mb-0">Turn-by-turn</h3>
+                        <span class="steps-meta" id="steps-meta">—</span>
+                    </div>
+
+                    <div class="steps-loading" id="route-loading" style="display:none;">
+                        <div class="skeleton skeleton-line" style="width: 60%"></div>
+                        <div class="skeleton skeleton-line" style="width: 90%"></div>
+                        <div class="skeleton skeleton-line" style="width: 80%"></div>
+                        <div class="skeleton skeleton-chip" style="width: 35%"></div>
+                        <div class="skeleton skeleton-line" style="width: 75%"></div>
+                    </div>
+
+                    <div class="steps-list" id="route-steps" aria-live="polite"></div>
+                </div>
+            </section>
+        </main>
+    </div>
+</section>
+
+
+{% endblock %}
