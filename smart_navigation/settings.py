@@ -20,7 +20,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 # Environment detection
 ENVIRONMENT = os.getenv('ENVIRONMENT', 'development').lower()
-DEBUG = os.getenv('DEBUG', 'False') == 'True'
+DEFAULT_DEBUG = 'True' if ENVIRONMENT != 'production' else 'False'
+DEBUG = os.getenv('DEBUG', DEFAULT_DEBUG) == 'True'
 IS_PRODUCTION = ENVIRONMENT == 'production'
 
 # Security
@@ -166,9 +167,12 @@ USE_TZ = True
 # ===========================
 
 STATIC_URL = '/static/'
-STATICFILES_DIRS = []
+STATICFILES_DIRS = [
+    BASE_DIR / 'navigator' / 'static',
+    BASE_DIR / 'staticfiles',
+]
 
-STATIC_ROOT = BASE_DIR / 'staticfiles'
+STATIC_ROOT = BASE_DIR / 'staticfiles_collected'
 STATICFILES_STORAGE = (
     'whitenoise.storage.CompressedManifestStaticFilesStorage'
     if IS_PRODUCTION

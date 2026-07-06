@@ -331,9 +331,45 @@ def build_route_response(
     }
 
 
+def _apply_session_memory(payload: dict, session=None) -> tuple[dict, bool]:
+    """Fill missing source/destination values from prior successful requests."""
+    if not session:
+        return payload, False
+
+    memory = session.get('navigation_agent_memory') or {}
+    if not memory:
+        return payload, False
+
+    updated_payload = dict(payload or {})
+    source_text = updated_payload.get('source') or updated_payload.get('from')
+    destination_text = updated_payload.get('destination') or updated_payload.get('to')
+
+    memory_used = False
+    if not source_text and memory.get('last_source'):
+        updated_payload['source'] = memory['last_source']
+        memory_used = True
+    if not destination_text and memory.get('last_destination'):
+        updated_payload['destination'] = memory['last_destination']
+        memory_used = True
+
+    return updated_payload, memory_used
+
+
+def _store_session_memory(session, source: str, destination: str) -> None:
+    if not session:
+        return
+
+    session['navigation_agent_memory'] = {
+        'last_source': source,
+        'last_destination': destination,
+    }
+    session.modified = True
+
+
 def navigation_agent(
     payload: dict,
     llm_client: OpenAIResponsesClient | None = None,
+    session=None,
 ) -> tuple[dict, int]:
     """
     Resolve a route request from explicit fields or natural language.
@@ -344,6 +380,7 @@ def navigation_agent(
     - message/query/prompt such as "navigate from Room A to Room B"
     """
     rooms = list(Room.objects.filter(deleted_at__isnull=True).select_related('floor'))
+    payload, memory_used = _apply_session_memory(payload, session)
     message = payload.get('message') or payload.get('query') or payload.get('prompt')
     llm_plan = run_llm_planner_agent(payload, rooms, llm_client)
     parsed = llm_plan or parse_navigation_intent(message)
@@ -356,6 +393,7 @@ def navigation_agent(
             if llm_plan
             else 'Used deterministic fallback parser.'
         ),
+        'memory_used': memory_used,
     }
 
     if parsed.get('intent') == 'unsupported':
@@ -439,6 +477,8 @@ def navigation_agent(
                 **agent_context,
             },
         }, 400
+
+    _store_session_memory(session, source_room.room_name, destination_room.room_name)
 
     response = build_route_response(source_room, destination_room, agent_context)
     return response, 200 if response['success'] else 404

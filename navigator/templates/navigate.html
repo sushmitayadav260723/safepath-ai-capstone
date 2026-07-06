@@ -13,6 +13,22 @@
 
     <div class="dashboard-grid">
         <aside class="panel panel-left">
+            <div class="agent-chat-card" aria-label="Agent conversation">
+                <div class="chat-header">
+                    <div>
+                        <p class="eyebrow">AI Assistant</p>
+                        <h3>Conversation mode</h3>
+                    </div>
+                    <span class="chat-status">Context aware</span>
+                </div>
+                <div class="agent-chat" id="agent-chat" aria-live="polite">
+                    <div class="chat-bubble assistant">
+                        Ask for a route or follow up naturally. I will remember your last destination context.
+                    </div>
+                </div>
+                <p class="chat-hint">Try prompts like “Navigate from Room A to Room B” or “Now go to Room B”.</p>
+            </div>
+
             <form class="route-form" id="route-form" autocomplete="off">
                 <div class="form-group">
                     <label for="agent-query">Ask AI Agent</label>

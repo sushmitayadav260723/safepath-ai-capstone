@@ -375,6 +375,44 @@ function renderSteps(steps) {
     if (animationEl) animationEl.style.display = 'flex';
 }
 
+let __chatMessages = [];
+
+function renderChatMessages() {
+    const chatEl = document.getElementById('agent-chat');
+    if (!chatEl) return;
+
+    chatEl.innerHTML = '';
+    __chatMessages.forEach((message) => {
+        const bubble = document.createElement('div');
+        bubble.className = `chat-bubble ${message.role}`;
+        bubble.textContent = message.text;
+        chatEl.appendChild(bubble);
+    });
+
+    chatEl.scrollTop = chatEl.scrollHeight;
+}
+
+function addChatMessage(role, text) {
+    const cleanText = (text || '').trim();
+    if (!cleanText) return;
+
+    __chatMessages.push({ role, text: cleanText });
+    renderChatMessages();
+}
+
+function buildAssistantReply(data, fallbackSource, fallbackDestination, promptText) {
+    if (!data || !data.success) {
+        return data && data.message ? data.message : 'I could not plan that route yet.';
+    }
+
+    const source = data.agent && data.agent.source ? data.agent.source : fallbackSource;
+    const destination = data.agent && data.agent.destination ? data.agent.destination : fallbackDestination;
+    const distance = data.distance != null ? `${data.distance} meters` : 'a route';
+    const memoryNote = data.agent && data.agent.memory_used ? ' I reused your previous route context.' : '';
+
+    return `Route ready from ${source} to ${destination}. Distance: ${distance}.${memoryNote}`;
+}
+
 function handleRouteSubmit() {
     const form = document.getElementById('route-form');
     if (!form) return;
@@ -393,6 +431,10 @@ function handleRouteSubmit() {
         const source = srcSelect.value;
         const destination = dstSelect.value;
         const message = agentQuery ? agentQuery.value.trim() : '';
+
+        if (message) {
+            addChatMessage('user', message);
+        }
 
         if (!message && (!source || !destination)) {
             showToast('error', 'Ask the AI agent or select both source and destination rooms.');
@@ -426,6 +468,7 @@ function handleRouteSubmit() {
             console.log('Navigation Agent Response:', data);
 
             if (!data.success) {
+                addChatMessage('assistant', data.message || 'I could not plan that route yet.');
                 showToast('error', data.message || 'No path found.');
                 setRouteLoading(false);
                 return;
@@ -469,7 +512,11 @@ function handleRouteSubmit() {
 
             renderSteps(steps);
             updateFloorTabs(floors, steps);
+            addChatMessage('assistant', buildAssistantReply(data, source, destination, message));
 
+            if (agentQuery) {
+                agentQuery.value = '';
+            }
 
             if (voiceAuto && voiceAuto.checked) {
                 speakPath();

@@ -77,6 +77,17 @@ class RouteApiTests(TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertFalse(response.data['success'])
 
+    def test_accepts_natural_language_route_requests_via_agent(self):
+        response = self.client.get(
+            '/api/route/',
+            {'message': 'Please navigate from Room A to Room B'}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.data['success'])
+        self.assertEqual(response.data['agent']['status'], 'completed')
+        self.assertIn('LLMPlannerAgent', response.data['agent']['agents_used'])
+
     def test_returns_404_when_no_path_exists(self):
         response = self.client.get(
             '/api/route/',
@@ -229,3 +240,24 @@ class NavigationAgentApiTests(TestCase):
         self.assertTrue(response['agent']['llm_enabled'])
         self.assertEqual(response['agent']['llm_model'], 'test-llm')
         self.assertIn('LLMPlannerAgent', response['agent']['agents_used'])
+
+    def test_agent_uses_session_memory_for_follow_up_requests(self):
+        first_response = self.client.post(
+            '/api/v1/agent/navigate/',
+            {'message': 'Navigate from Room A to Room B'},
+            format='json'
+        )
+
+        self.assertEqual(first_response.status_code, 200)
+
+        follow_up_response = self.client.post(
+            '/api/v1/agent/navigate/',
+            {'message': 'Now go to Room B'},
+            format='json'
+        )
+
+        self.assertEqual(follow_up_response.status_code, 200)
+        self.assertTrue(follow_up_response.data['success'])
+        self.assertEqual(follow_up_response.data['agent']['source'], 'Room A')
+        self.assertEqual(follow_up_response.data['agent']['destination'], 'Room B')
+        self.assertTrue(follow_up_response.data['agent']['memory_used'])

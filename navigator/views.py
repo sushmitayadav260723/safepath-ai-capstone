@@ -63,12 +63,15 @@ def navigate(request):
 def route_api(request):
     source = request.GET.get('source')
     destination = request.GET.get('destination')
+    message = request.GET.get('message') or request.GET.get('query') or request.GET.get('prompt')
 
-    if not source or not destination:
-        return Response(
-            {'success': False, 'message': 'Source and destination are required.'},
-            status=400
-        )
+    if message or not source or not destination:
+        response, status_code = navigation_agent({
+            'source': source,
+            'destination': destination,
+            'message': message,
+        })
+        return Response(response, status=status_code)
 
     if source == destination:
         return Response(
@@ -82,7 +85,7 @@ def route_api(request):
         # Fetch room details with floor information
         path_with_details = []
         floors = []
-        
+
         for room_name in result['path']:
             try:
                 room = Room.objects.select_related('floor').get(room_name=room_name)
@@ -104,7 +107,7 @@ def route_api(request):
                     'x': None,
                     'y': None,
                 })
-        
+
         return Response({
             'success': True,
             'path': path_with_details,
@@ -121,5 +124,5 @@ def route_api(request):
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def agent_navigate_api(request):
-    response, status_code = navigation_agent(request.data or {})
+    response, status_code = navigation_agent(request.data or {}, session=request.session)
     return Response(response, status=status_code)
